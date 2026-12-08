@@ -16,7 +16,7 @@ class DashboardController extends AbstractDashboardController
     public function __construct(
         private AdminUrlGenerator $adminUrlGenerator
     ) {}
-    
+
     public function index(): Response
     {
         $url = $this->adminUrlGenerator
@@ -37,5 +37,6 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(BookCrudController::class, 'Book', 'fa-solid fa-book');
         yield MenuItem::linkTo(CategoryCrudController::class, 'Category', 'fa-solid fa-tag');
         yield MenuItem::linkTo(UserCrudController::class, 'User', 'fa-regular fa-user');
+        yield MenuItem::linkTo(ProfilIconCrudController::class, 'Profil Icon', 'fa-regular fa-image');
     }
 }
