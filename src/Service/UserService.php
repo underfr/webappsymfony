@@ -6,6 +6,7 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Repository\UserRepository;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Service\UploadFileService;
 use Doctrine\ORM\Exception\ORMException;
@@ -18,13 +19,14 @@ class UserService
         private readonly EntityManagerInterface $em,
         private readonly UserRepository $userRepository,
         private readonly ValidatorInterface $validator,
-        private readonly UploadFileService $upload
+        private readonly UploadFileService $upload,
+        private readonly UserPasswordHasherInterface $passwordHasher,
     ) {}
 
     public function editProfile(UpdateUserDTO $userDTO): array
     {
         $errors = $this->validator->validate($userDTO);
-        
+
         //Test si on a des erreurs de validation
         if(count($errors) > 0) {
             //récupération du premier message d'erreur
@@ -38,7 +40,7 @@ class UserService
         if ($userDTO->updateEmail != $userDTO->email && $existUser) {
             return ["type"=> "danger", "message"=> "Le compte existe déja"];
         }
-        
+
 
         //Récupération du compte et mise à jour
         $user = $this->userRepository->findOneBy(["email"=> $userDTO->email]);
@@ -49,7 +51,7 @@ class UserService
 
         //Récupération du fichier
         if ($userDTO->file) {
-            try { 
+            try {
                 //Appel du service
                 $newFilename = $this->upload->upload($userDTO->file);
                 //Set du nom du fichier renommé
@@ -61,7 +63,7 @@ class UserService
         //Persist et flush du compte User
         $this->em->persist($user);
         $this->em->flush();
-        
+
         return ["type" => "success", "message" => "Le compte a été mise à jour"];
     }
 
@@ -87,7 +89,7 @@ class UserService
 
         //Récupération du fichier
         if ($file) {
-            try { 
+            try {
                 //Appel du service
                 $newFilename = $this->upload->upload($file);
                 //Set du nom du fichier renommé
@@ -96,7 +98,7 @@ class UserService
                 return ["type" => "warning", "message" => $e->getMessage()];
             }
         }
-        
+
         try {
             //persister
             $this->em->persist($user);
@@ -109,5 +111,11 @@ class UserService
         }
 
         return ["type" => "success", "message" => "Le compte " . $user->getEmail() . " a été ajouté"];
+    }
+    public function changePassword(User $user, string $plainPassword): void
+    {
+        $hashedPassword = $this->passwordHasher->hashPassword($user, $plainPassword);
+        $user->setPassword($hashedPassword);
+        $this->em->flush();
     }
 }
