@@ -16,6 +16,77 @@ class BookRepository extends ServiceEntityRepository
         parent::__construct($registry, Book::class);
     }
 
+    public function countBooks():int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(b.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countReservedBooks():int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(DISTINCT b.id)')
+            ->innerJoin('b.users', 'u')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countReservations(): int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(u.id)')
+            ->innerJoin('b.users', 'u')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countUnreservedBooks(): int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(b.id)')
+            ->leftJoin('b.users', 'u')
+            ->andWhere('u.id IS NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * @return list<array{category: string, total: int|string}>
+     */
+    public function countBooksByCategory(): array
+    {
+        return $this->createQueryBuilder('b')
+            ->select('c.name AS category')
+            ->addSelect('COUNT(b.id) AS total')
+            ->innerJoin('b.categories', 'c')
+            ->groupBy('c.id')
+            ->addGroupBy('c.name')
+            ->orderBy('total', 'DESC')
+            ->addOrderBy('c.name', 'ASC')
+            ->getQuery()
+            ->getScalarResult();
+    }
+
+    /**
+     * @return list<array{id: int|string, title: string, total: int|string}>
+     */
+    public function findTopReservedBooks(int $limit = 5): array
+    {
+        return $this->createQueryBuilder('b')
+            ->select('b.id AS id', 'b.title AS title')
+            ->addSelect('COUNT(u.id) AS total')
+            ->innerJoin('b.users', 'u')
+            ->groupBy('b.id')
+            ->addGroupBy('b.title')
+            ->orderBy('total', 'DESC')
+            ->addOrderBy('b.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getScalarResult();
+    }
+
     //    /**
     //     * @return Book[] Returns an array of Book objects
     //     */
