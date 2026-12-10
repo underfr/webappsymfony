@@ -6,14 +6,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class EmailControllerTest extends WebTestCase
 {
-    public function testEmailIsSentSynchronously(): void
+    public function testEmailIsQueued(): void
     {
         $client = static::createClient();
         $client->request('GET', '/email');
 
         self::assertResponseIsSuccessful();
-        // Routé sur "sync" : l'email est réellement envoyé pendant la requête (en "async" ce serait 0).
-        self::assertEmailCount(1);
+        self::assertQueuedEmailCount(1);
+        self::assertEmailCount(0);
 
         $email = self::getMailerMessage();
         self::assertEmailHeaderSame($email, 'To', 'you@example.com');

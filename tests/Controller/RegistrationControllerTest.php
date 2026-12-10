@@ -11,7 +11,6 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 
 final class RegistrationControllerTest extends WebTestCase
 {
-    // Crée puis vide la base app_test avant chaque test (la base de dev n'est jamais touchée)
     use Factories;
     use ResetDatabase;
 
@@ -22,13 +21,12 @@ final class RegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects('/register');
         self::assertNotNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'jane@example.com']));
 
-        self::assertEmailCount(1);
+        self::assertQueuedEmailCount(1);
         $email = self::getMailerMessage();
         self::assertEmailHeaderSame($email, 'To', 'Jane Doe <jane@example.com>');
         self::assertEmailHtmlBodyContains($email, 'Jane Doe');
         self::assertEmailHtmlBodyContains($email, 'jane@example.com');
         self::assertEmailHtmlBodyContains($email, 'href="http://localhost/"');
-        // inline_css a bien recopié le CSS dans l'attribut style
         self::assertEmailHtmlBodyContains($email, 'style="');
     }
 
@@ -40,7 +38,7 @@ final class RegistrationControllerTest extends WebTestCase
         $this->register($client, 'jane@example.com');
 
         self::assertResponseRedirects('/register');
-        self::assertEmailCount(0);
+        self::assertQueuedEmailCount(0);
     }
 
     private function register(KernelBrowser $client, string $email): void
