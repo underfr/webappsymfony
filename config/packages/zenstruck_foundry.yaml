@@ -17,4 +17,11 @@ when@dev: &dev
     #        autowire: true
     #        autoconfigure: true
 
-when@test: *dev
+when@test:
+    zenstruck_foundry:
+        persistence:
+            flush_once: true
+        orm:
+            reset:
+                # les migrations ne recréent pas tout le schéma (user, book, category manquent) : on part des entités
+                mode: schema
